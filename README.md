@@ -10,21 +10,16 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npm install
    ```
 
-2. Set up your environment variables
+2. Link your local environment variables
 
-   This project requires specific environment variables to run, especially for Firebase configuration.
-   - Create a file named `.env` in the root directory of your project (this file is automatically ignored by Git).
-   - Copy the following environment template into your `.env` file and update the values if necessary:
-
-     ```env
-     ENVIRONMENT=development
-     EXPO_PUBLIC_FIREBASE_API_KEY=AIzaSyD9nNqjanzQKiXMXaH4p5IDojkcWkCPr8E
-     EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=://firebaseapp.com
-     EXPO_PUBLIC_FIREBASE_PROJECT_ID=task-management-app-4396c
-     EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=task-management-app-4396c.firebasestorage.app
-     EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=868201927692
-     EXPO_PUBLIC_FIREBASE_APP_ID=1:868201927692:web:4063da59cb0a04c6f34a29
-     EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID=G-CQ340Q18PD
+   This project leverages the modern Expo SDK 55 environment system. Instead of tracking multiple local `.env` files, environment keys are safely stored in the Expo Dashboard and pulled down as needed.
+   - To set up your local development environment (automatically creates a git-ignored `.env.local` file):
+     ```bash
+     eas env:pull --environment development
+     ```
+   - _Optional:_ If you ever need to locally test against the staging/preview database:
+     ```bash
+     eas env:pull --environment preview
      ```
 
 3. Start the app
@@ -44,14 +39,11 @@ You can start developing by editing the files inside the **app** directory. This
 
 ## Deployment & Environments
 
-Environments are handled via a split setup using your local configuration and EAS pipelines:
+Environments are cleanly managed by linking build pipelines directly to the Expo cloud environment configurations.
 
-- **Local Development**: Driven entirely by your local `.env` variables mapped above. Expo CLI automatically injects keys prefixed with `EXPO_PUBLIC_` into your frontend code bundle.
-- **Production / Staging Builds**: Configured securely via build profiles inside `eas.json`. Keys are injected into the build binary by the EAS cloud servers during compilation.
+### Production & Staging Setup (`eas.json`)
 
-### EAS Environment Mapping (`eas.json`)
-
-To ensure cloud builds have access to variables without committing a physical `.env` file to production, map them directly into your `eas.json` profiles:
+Our `eas.json` is configured to automatically download and bake the correct `EXPO_PUBLIC_` keys during compilation. No local `.env` files are needed on build servers or CI/CD pipelines.
 
 ```json
 {
@@ -66,35 +58,24 @@ To ensure cloud builds have access to variables without committing a physical `.
     "preview": {
       "distribution": "internal",
       "channel": "preview",
-      "env": {
-        "ENVIRONMENT": "staging",
-        "EXPO_PUBLIC_FIREBASE_API_KEY": "YOUR_STAGING_API_KEY",
-        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "://firebaseapp.com",
-        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "your-staging-app",
-        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "your-staging-app.firebasestorage.app",
-        "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "YOUR_STAGING_SENDER_ID",
-        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:YOUR_STAGING_APP_ID",
-        "EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID": "G-STAGING_ID"
-      }
+      "environment": "preview"
     },
     "production": {
       "channel": "production",
-      "env": {
-        "ENVIRONMENT": "production",
-        "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyD9nNqjanzQKiXMXaH4p5IDojkcWkCPr8E",
-        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "://firebaseapp.com",
-        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "task-management-app-4396c",
-        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "task-management-app-4396c.firebasestorage.app",
-        "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "868201927692",
-        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:868201927692:web:4063da59cb0a04c6f34a29",
-        "EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID": "G-CQ340Q18PD"
-      }
+      "environment": "production"
     }
   }
 }
 ```
 
-> 💡 **Tip for EAS Updates**: When pushing over-the-air updates, make sure to pass your target profile flag (e.g., `eas update --branch preview --profile preview`) so EAS packs the correct variables into the update runtime bundle.
+### Essential Commands
+
+- **Build Staging App:** `eas build --profile preview --platform all`
+- **Build Production App:** `eas build --profile production --platform all`
+- **Deploy Staging Update:** `eas update --branch preview --environment preview`
+- **Deploy Production Update:** `eas update --branch production --environment production`
+
+> ⚠️ **Important for Expo SDK 55:** The `--environment` flag is strictly required when executing `eas update` to ensure over-the-air hotfixes bundle the correct variable environments.
 
 ## Get a fresh project
 
