@@ -10,16 +10,22 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npm install
    ```
 
-2. Link your local environment variables
+2. Set up your environment variables
 
-   This project leverages the modern Expo SDK 55 environment system. Instead of tracking multiple local `.env` files, environment keys are safely stored in the Expo Dashboard and pulled down as needed.
-   - To set up your local development environment (automatically creates a git-ignored `.env.local` file):
+   This project uses environment-specific files locally to manage configurations. Ensure you have `.env.development`, `.env.staging`, and `.env.production` files in your root directory. **Never commit these local files to version control.**
+
+   To run the app locally, copy your target environment file to a standard `.env` file (which is ignored by Git) so Expo CLI can auto-detect it:
+   - **To develop against Development:**
      ```bash
-     eas env:pull --environment development
+     cp .env.development .env
      ```
-   - _Optional:_ If you ever need to locally test against the staging/preview database:
+   - **To develop against Staging:**
      ```bash
-     eas env:pull --environment preview
+     cp .env.staging .env
+     ```
+   - **To develop against Production:**
+     ```bash
+     cp .env.production .env
      ```
 
 3. Start the app
@@ -37,13 +43,35 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://expo.dev).
 
-## Deployment & Environments
+## Environment Configuration
 
-Environments are cleanly managed by linking build pipelines directly to the Expo cloud environment configurations.
+The application loads environment variables dynamically at runtime. All frontend keys are strictly prefixed with `EXPO_PUBLIC_` to allow Expo's bundler to inline them.
 
-### Production & Staging Setup (`eas.json`)
+### Firebase Initialization Mapping
 
-Our `eas.json` is configured to automatically download and bake the correct `EXPO_PUBLIC_` keys during compilation. No local `.env` files are needed on build servers or CI/CD pipelines.
+Inside the project, Firebase initialized values map safely to global client process variables like this:
+
+```typescript
+const firebaseConfig = {
+  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
+  measurementId: process.env.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID,
+};
+```
+
+---
+
+## Deployment & Secure EAS Workflows (Expo SDK 55)
+
+To maintain absolute security and prevent credentials leaking on GitHub, zero production or staging credentials are hardcoded into the source code. Instead, we use Expo's encrypted Cloud Environment Management.
+
+### EAS Build Config Matrix (`eas.json`)
+
+Our `eas.json` links build profiles to their respective cloud environment variables via the `environment` parameter. This is 100% safe to commit to Git:
 
 ```json
 {
@@ -70,12 +98,12 @@ Our `eas.json` is configured to automatically download and bake the correct `EXP
 
 ### Essential Commands
 
-- **Build Staging App:** `eas build --profile preview --platform all`
-- **Build Production App:** `eas build --profile production --platform all`
-- **Deploy Staging Update:** `eas update --branch preview --environment preview`
-- **Deploy Production Update:** `eas update --branch production --environment production`
+- **Build Staging Distribution Binary:** `eas build --profile preview --platform all`
+- **Build App Store Production Binary:** `eas build --profile production --platform all`
+- **Deploy Over-the-Air Staging Hotfix:** `eas update --branch preview --environment preview`
+- **Deploy Over-the-Air Production Hotfix:** `eas update --branch production --environment production`
 
-> ⚠️ **Important for Expo SDK 55:** The `--environment` flag is strictly required when executing `eas update` to ensure over-the-air hotfixes bundle the correct variable environments.
+> ⚠️ **SDK 55 Critical Note:** Passing the explicit `--environment` flag to `eas update` is strictly mandatory so the cloud runner fetches the correct credential group from the Expo dashboard to package into the runtime bundle.
 
 ## Get a fresh project
 
